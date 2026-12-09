@@ -21,28 +21,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // print_r($data);
 
-        // Retribusi dikenakan per periode, mulai RETRIBUSI_START_PERIODE dan seterusnya.
-        // TAGIHAN dari API sudah termasuk retribusi, jadi dipecah: AIR = TAGIHAN - RETRIB.
-        // Pelanggan tanpa retribusi / periode sebelumnya = 0; null = gagal diambil dari API
-        if (($data['status'] ?? null) === 'true' && !empty($data['pelanggan'])) {
-            $retribusi = getRetribusiPelanggan($id_pel);
-            $startPeriode = (int) ($_ENV['RETRIBUSI_START_PERIODE'] ?? 202609);
-
-            foreach ($data['pelanggan'] as &$item) {
-                $tagihan = (int) ($item['TAGIHAN'] ?? 0);
-
-                if ($retribusi === null) {
-                    $item['RETRIB'] = null;
-                } elseif ((int) ($item['PERIODE'] ?? 0) >= $startPeriode && $tagihan >= $retribusi) {
-                    $item['RETRIB'] = $retribusi;
-                } else {
-                    $item['RETRIB'] = 0;
-                }
-
-                $item['AIR'] = $tagihan - (int) $item['RETRIB'];
-            }
-            unset($item);
-        }
+        // Sementara TIDAK memecah TAGIHAN menjadi AIR + RETRIB.
+        // getRetribusiPelanggan() hanya memberi tarif retribusi per pelanggan, bukan
+        // nilai yang benar-benar ditagihkan per periode (mis. 0103752 periode 202611:
+        // loket Ret = 0, tapi API retribusi = 70.000), sehingga pecahan bisa salah.
+        // Tampilkan TAGIHAN apa adanya sampai getTagihanDetail menyediakan RETRIB per periode.
 
         if (count($data) > 0) {
             echo json_encode($data);

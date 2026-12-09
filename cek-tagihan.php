@@ -507,7 +507,6 @@ include(ROOT_PATH . '/app/controllers/users.php');
                                                     <th>Periode</th>
                                                     <th>Kubik <span class="tagihan-th-unit">(m³)</span></th>
                                                     <th>Air <span class="tagihan-th-unit tagihan-th-unit-rp">(Rp)</span></th>
-                                                    <th>Retribusi <span class="tagihan-th-unit tagihan-th-unit-rp">(Rp)</span></th>
                                                     <th>Jumlah <span class="tagihan-th-unit tagihan-th-unit-rp">(Rp)</span></th>
                                                 </tr>
                                             </thead>
@@ -1239,18 +1238,15 @@ include(ROOT_PATH . '/app/controllers/users.php');
 
                             $.each(response.pelanggan, function(index, item) {
                                 no++;
-                                // TAGIHAN sudah termasuk retribusi; AIR & RETRIB adalah pecahannya
-                                // (RETRIB null = gagal diambil dari API)
+                                // Kolom retribusi disembunyikan sementara: API belum memberi
+                                // retribusi per periode, jadi AIR = TAGIHAN (sama seperti loket)
                                 totalTagihan += parseInt(item.TAGIHAN);
-                                const air = item.AIR ?? item.TAGIHAN;
-                                const retribusiCell = item.RETRIB == null ? '-' : rupiahCell(item.RETRIB);
                                 $('#tabel-tagihan tbody').append(`
                                 <tr>
                                     <td>${no}</td>
                                     <td>${item.PERIODE}</td>
                                     <td>${item.PAKAI}</td>
-                                    <td>${rupiahCell(air)}</td>
-                                    <td>${retribusiCell}</td>
+                                    <td>${rupiahCell(item.TAGIHAN)}</td>
                                     <td>${rupiahCell(item.TAGIHAN)}</td>
                                 </tr>
                             `);
@@ -1259,7 +1255,7 @@ include(ROOT_PATH . '/app/controllers/users.php');
                             // Add total row
                             $('#tabel-tagihan tbody').append(`
                             <tr class="tagihan-total-row">
-                                <td colspan="5" style="text-align: center;">
+                                <td colspan="4" style="text-align: center;">
                                     <strong>TOTAL TAGIHAN</strong>
                                 </td>
                                 <td><strong>${rupiahCell(totalTagihan)}</strong></td>
