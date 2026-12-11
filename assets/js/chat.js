@@ -253,6 +253,10 @@ async function cekTagihan() {
     html += '<h6><i class="bi bi-file-text"></i> Daftar Tagihan Keluar</h6>';
 
     data.pelanggan.forEach((item) => {
+      const tagihan = parseInt(item.TAGIHAN, 10) || 0;
+      const retribusi = Number(item.RET) > 0 ? Number(item.RET) : 0;
+      const tagihanAir = retribusi > 0 ? Math.max(0, tagihan - retribusi) : tagihan;
+
       html += '<div class="tagihan-card mb-2">';
       html += '<div class="tagihan-info">';
       html += `<div class="tagihan-item"><label>Periode</label><strong>${
@@ -262,15 +266,17 @@ async function cekTagihan() {
       html += `<div class="tagihan-item"><label>Pemakaian</label><strong>${
         item.PAKAI || "-"
       } m³</strong></div>`;
-      // TAGIHAN sudah termasuk retribusi; AIR & RETRIB adalah pecahannya
+      // TAGIHAN sudah termasuk RET; pecah Air = TAGIHAN - RET jika RET > 0
       html += `<div class="tagihan-item"><label>Air</label><strong>Rp ${formatRupiah(
-        item.AIR ?? item.TAGIHAN ?? 0
+        tagihanAir
       )}</strong></div>`;
-      html += `<div class="tagihan-item"><label>Retribusi</label><strong>${
-        item.RETRIB == null ? "-" : "Rp " + formatRupiah(item.RETRIB)
-      }</strong></div>`;
+      if (retribusi > 0) {
+        html += `<div class="tagihan-item"><label>Retribusi</label><strong>Rp ${formatRupiah(
+          retribusi
+        )}</strong></div>`;
+      }
       html += `<div class="tagihan-item"><label>Jumlah</label><strong class="text-primary">Rp ${formatRupiah(
-        item.TAGIHAN || 0
+        tagihan
       )}</strong></div>`;
       html += "</div></div>";
     });
@@ -281,13 +287,13 @@ async function cekTagihan() {
 
     // Send info to chat
     const totalUnpaid = data.pelanggan.length;
-    // TAGIHAN sudah termasuk retribusi, jadi total cukup dari TAGIHAN
+    // TAGIHAN sudah termasuk RET, jadi total cukup dari TAGIHAN
     const totalRetribusi = data.pelanggan.reduce(
-      (sum, item) => sum + (parseInt(item.RETRIB) || 0),
+      (sum, item) => sum + (Number(item.RET) > 0 ? Number(item.RET) : 0),
       0
     );
     const totalBill = data.pelanggan.reduce(
-      (sum, item) => sum + parseInt(item.TAGIHAN || 0),
+      (sum, item) => sum + (parseInt(item.TAGIHAN, 10) || 0),
       0
     );
     const retribusiInfo =

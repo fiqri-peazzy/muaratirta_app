@@ -20,7 +20,7 @@
 
 <!-- Template Main JS File -->
 <script src="assets/js/main.js"></script>
-<script src="assets/js/chat.js"></script>
+<script src="assets/js/chat.js?v=<?= filemtime(ROOT_PATH . '/assets/js/chat.js') ?>"></script>
 <script>
 $(document).ready(function() {
     var header = $("#header");

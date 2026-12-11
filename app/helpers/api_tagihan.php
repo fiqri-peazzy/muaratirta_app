@@ -2,16 +2,103 @@
 
 function getTagihanDetail($id_pel)
 {
-    $baseUrl = $_ENV['TAGIHAN_API_URL'] ?? 'http://gorontalo.homeip.net/webapi/pelanggan/getTagihanDetail';
+    $baseUrl = $_ENV['TAGIHAN_DETAIL_API_URL'] ?? 'http://gorontalo.homeip.net/webapi/pelanggan/getTagihanDetail';
     $token = $_ENV['TAGIHAN_API_TOKEN'] ?? '';
-    return callPelangganApi($baseUrl, $token, $id_pel, 'getTagihanDetail');
+    $detail = callPelangganApi($baseUrl, $token, $id_pel, 'getTagihanDetail');
+
+    if (($detail['status'] ?? null) !== 'true' || !isset($detail['pelanggan']) || !is_array($detail['pelanggan'])) {
+        return $detail;
+    }
+
+    $summary = getTagihanSummary($id_pel);
+    if (($summary['status'] ?? null) !== 'true') {
+        if (!empty($summary['message'])) {
+            error_log('getTagihan summary unavailable for id_pel=' . $id_pel . ': ' . $summary['message']);
+        }
+        return $detail;
+    }
+
+    if (
+        !isset($summary['pelanggan'])
+        || !is_array($summary['pelanggan'])
+        || empty($summary['pelanggan'][0])
+        || !is_array($summary['pelanggan'][0])
+    ) {
+        return $detail;
+    }
+
+    $detailTotal = 0;
+    foreach ($detail['pelanggan'] as $row) {
+        if (!isset($row['TAGIHAN']) || !is_numeric($row['TAGIHAN'])) {
+            error_log('getTagihanDetail invalid TAGIHAN amount for id_pel=' . $id_pel);
+            return $detail;
+        }
+        $detailTotal += (float) $row['TAGIHAN'];
+    }
+
+    $summaryRow = $summary['pelanggan'][0];
+    if (
+        !isset($summaryRow['TAGIHAN'])
+        || !is_numeric($summaryRow['TAGIHAN'])
+        || abs($detailTotal - (float) $summaryRow['TAGIHAN']) > 0.01
+    ) {
+        error_log('getTagihan and getTagihanDetail totals do not match for id_pel=' . $id_pel);
+        return $detail;
+    }
+
+    foreach ($summary['pelanggan'] as $summaryRow) {
+        $retribusi = $summaryRow['RET'] ?? null;
+        $period = trim((string) ($summaryRow['PERIODE'] ?? ''));
+        if (!is_numeric($retribusi) || (float) $retribusi <= 0) {
+            continue;
+        }
+        if ($period === '') {
+            error_log('getTagihan response has RET without PERIODE for id_pel=' . $id_pel);
+            continue;
+        }
+
+        $matchedPeriod = false;
+        foreach ($detail['pelanggan'] as $index => $detailRow) {
+            if (trim((string) ($detailRow['PERIODE'] ?? '')) !== $period) {
+                continue;
+            }
+            $matchedPeriod = true;
+
+            $detailRetribusi = $detailRow['RET'] ?? null;
+            if (is_numeric($detailRetribusi) && (float) $detailRetribusi > 0) {
+                if (abs((float) $detailRetribusi - (float) $retribusi) > 0.01) {
+                    error_log('getTagihan RET differs from getTagihanDetail RET for id_pel=' . $id_pel . ', period=' . $period);
+                }
+            } else {
+                if (!isset($detailRow['TAGIHAN']) || !is_numeric($detailRow['TAGIHAN']) || (float) $retribusi > (float) $detailRow['TAGIHAN']) {
+                    error_log('getTagihan RET exceeds period TAGIHAN for id_pel=' . $id_pel . ', period=' . $period);
+                    break;
+                }
+                $detail['pelanggan'][$index]['RET'] = $retribusi;
+            }
+
+            break;
+        }
+
+        if (!$matchedPeriod) {
+            error_log('getTagihan RET period not found in getTagihanDetail for id_pel=' . $id_pel . ', period=' . $period);
+        }
+    }
+
+    return $detail;
+}
+
+function getTagihanSummary($id_pel)
+{
+    $baseUrl = $_ENV['TAGIHAN_API_URL'] ?? 'http://gorontalo.homeip.net/webapi/pelanggan/getTagihan';
+    $token = $_ENV['TAGIHAN_API_TOKEN'] ?? '';
+    return callPelangganApi($baseUrl, $token, $id_pel, 'getTagihan');
 }
 
 /**
- * Ambil nilai retribusi pelanggan. Jika ada (> 0), TAGIHAN dari API tagihan
- * sudah termasuk retribusi, jadi dipecah menjadi AIR + RETRIB.
+ * Legacy customer-level retribution lookup; it does not identify a billing period.
  *
- * @return int|null Nilai retribusi, atau null jika gagal diambil dari API
+ * @return int|null Customer-level retribution, or null if the API request fails
  */
 function getRetribusiPelanggan($id_pel)
 {

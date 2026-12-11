@@ -21,11 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // print_r($data);
 
-        // Sementara TIDAK memecah TAGIHAN menjadi AIR + RETRIB.
-        // getRetribusiPelanggan() hanya memberi tarif retribusi per pelanggan, bukan
-        // nilai yang benar-benar ditagihkan per periode (mis. 0103752 periode 202611:
-        // loket Ret = 0, tapi API retribusi = 70.000), sehingga pecahan bisa salah.
-        // Tampilkan TAGIHAN apa adanya sampai getTagihanDetail menyediakan RETRIB per periode.
+        // Helper menggabungkan RET dari ringkasan hanya ke periode yang cocok
+        // setelah total ringkasan cocok dengan jumlah TAGIHAN per periode.
 
         if (count($data) > 0) {
             echo json_encode($data);

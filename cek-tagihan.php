@@ -507,6 +507,9 @@ include(ROOT_PATH . '/app/controllers/users.php');
                                                     <th>Periode</th>
                                                     <th>Kubik <span class="tagihan-th-unit">(m³)</span></th>
                                                     <th>Air <span class="tagihan-th-unit tagihan-th-unit-rp">(Rp)</span></th>
+                                                    <th id="kolom-retribusi" hidden>
+                                                        Ret <span class="tagihan-th-unit tagihan-th-unit-rp">(Rp)</span>
+                                                    </th>
                                                     <th>Jumlah <span class="tagihan-th-unit tagihan-th-unit-rp">(Rp)</span></th>
                                                 </tr>
                                             </thead>
@@ -1235,19 +1238,25 @@ include(ROOT_PATH . '/app/controllers/users.php');
                             $('#tabel-tagihan tbody').empty();
                             let no = 0;
                             let totalTagihan = 0;
+                            const hasRetribusi = response.pelanggan.some(function(item) {
+                                return Number(item.RET) > 0;
+                            });
+                            $('#kolom-retribusi').prop('hidden', !hasRetribusi);
 
                             $.each(response.pelanggan, function(index, item) {
                                 no++;
-                                // Kolom retribusi disembunyikan sementara: API belum memberi
-                                // retribusi per periode, jadi AIR = TAGIHAN (sama seperti loket)
-                                totalTagihan += parseInt(item.TAGIHAN);
+                                const tagihan = parseInt(item.TAGIHAN, 10) || 0;
+                                const retribusi = Number(item.RET) > 0 ? Number(item.RET) : 0;
+                                const tagihanAir = retribusi > 0 ? Math.max(0, tagihan - retribusi) : tagihan;
+                                totalTagihan += tagihan;
                                 $('#tabel-tagihan tbody').append(`
                                 <tr>
                                     <td>${no}</td>
                                     <td>${item.PERIODE}</td>
                                     <td>${item.PAKAI}</td>
-                                    <td>${rupiahCell(item.TAGIHAN)}</td>
-                                    <td>${rupiahCell(item.TAGIHAN)}</td>
+                                    <td>${rupiahCell(tagihanAir)}</td>
+                                    ${hasRetribusi ? `<td>${retribusi > 0 ? rupiahCell(retribusi) : '-'}</td>` : ''}
+                                    <td>${rupiahCell(tagihan)}</td>
                                 </tr>
                             `);
                             });
@@ -1255,7 +1264,7 @@ include(ROOT_PATH . '/app/controllers/users.php');
                             // Add total row
                             $('#tabel-tagihan tbody').append(`
                             <tr class="tagihan-total-row">
-                                <td colspan="4" style="text-align: center;">
+                                <td colspan="${hasRetribusi ? 5 : 4}" style="text-align: center;">
                                     <strong>TOTAL TAGIHAN</strong>
                                 </td>
                                 <td><strong>${rupiahCell(totalTagihan)}</strong></td>
