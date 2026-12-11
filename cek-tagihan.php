@@ -508,7 +508,7 @@ include(ROOT_PATH . '/app/controllers/users.php');
                                                     <th>Kubik <span class="tagihan-th-unit">(m³)</span></th>
                                                     <th>Air <span class="tagihan-th-unit tagihan-th-unit-rp">(Rp)</span></th>
                                                     <th id="kolom-retribusi" hidden>
-                                                        Ret <span class="tagihan-th-unit tagihan-th-unit-rp">(Rp)</span>
+                                                        Retribusi <span class="tagihan-th-unit tagihan-th-unit-rp">(Rp)</span>
                                                     </th>
                                                     <th>Jumlah <span class="tagihan-th-unit tagihan-th-unit-rp">(Rp)</span></th>
                                                 </tr>
